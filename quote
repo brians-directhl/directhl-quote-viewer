@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Direct Home Lending — Refi Quote</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  :root{--red:#E11D2E;--black:#111;--muted:#6B7280}
+  *{box-sizing:border-box} body{margin:0;font-family:Inter,system-ui;background:#fff;color:var(--black)}
+  header{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:3px solid var(--red)}
+  .wrap{max-width:1100px;margin:0 auto;padding:18px}
+  .grid{display:grid;gap:16px}
+  @media(min-width:900px){.cols{grid-template-columns:repeat(3,1fr)}}
+  .card{border:1px solid #e5e7eb;border-radius:12px;padding:16px;background:#fff}
+  .btn{background:var(--red);color:#fff;border:0;border-radius:10px;padding:10px 14px;font-weight:800;text-decoration:none;display:inline-block}
+  .muted{color:var(--muted)} .pill{font-size:12px;color:#fff;background:#111;padding:4px 8px;border-radius:999px}
+  .expired{background:#fff1f2;border:1px solid #fecdd3;color:#be123c;padding:12px;border-radius:8px}
+  table{width:100%;border-collapse:collapse;font-size:12px} th,td{padding:6px;border-bottom:1px solid #eee}
+  @media print { #charts,#admin,#qr,.btn,.no-print{display:none!important} .card{border:1px solid #e5e7eb} }
+</style>
+</head>
+<body>
+<header>
+  <img src="/dhl-logo.png" onerror="this.style.display='none'" alt="Direct Home Lending" style="height:34px"/>
+  <strong>Direct Home Lending — Refi Quote</strong>
+  <span id="hdrExpire" class="pill" style="margin-left:auto">Loading…</span>
+</header>
+
+<div class="wrap">
+  <div id="expired" class="expired" style="display:none">This quote has expired. Please contact your loan officer for an updated offer.</div>
+
+  <!-- Client header + CTA -->
+  <div class="grid" style="grid-template-columns:2fr 1fr;gap:18px">
+    <div class="card">
+      <div class="muted" style="font-size:13px">Prepared for</div>
+      <h1 id="client" style="margin:4px 0 6px 0"></h1>
+      <div id="homeLine" class="muted" style="font-size:13px"></div>
+      <div id="dateLine" class="muted" style="font-size:12px;margin-top:4px"></div>
+    </div>
+    <div class="card" id="ctaCard">
+      <div class="muted" style="font-size:12px">Apply Now</div>
+      <div style="font-size:14px;margin:4px 0 10px 0">Start your secure application in minutes.</div>
+      <a id="apply" class="btn" href="#" target="_blank" rel="noopener">APPLY NOW</a>
+      <div class="muted" style="font-size:12px;margin-top:8px">Offer ID: <span id="offerId">—</span></div>
+    </div>
+  </div>
+
+  <!-- Options -->
+  <div id="options" class="grid cols" style="margin-top:16px"></div>
+
+  <!-- Charts -->
+  <div id="charts" class="card" style="margin-top:16px">
+    <div class="muted" style="font-size:12px;margin-bottom:6px">Interactive preview (not in PDF)</div>
+    <div class="grid" style="grid-template-columns:1fr 1fr;gap:16px">
+      <canvas id="bar"></canvas>
+      <canvas id="line"></canvas>
+    </div>
+  </div>
+
+  <!-- QR + Disclaimer -->
+  <div class="grid" style="grid-template-columns:1fr 2fr;gap:16px;margin-top:16px">
+    <div class="card" id="qr"><div id="qrcode"></div><div id="urlText" class="muted" style="font-size:11px;margin-top:6px;word-break:break-all"></div></div>
+    <div class="card">
+      <div style="font-size:11px;line-height:1.5;color:#555">
+        CONFIDENTIALITY NOTICE: This e-mail message, including all attachments, is for the sole use of the intended recipient(s) and may contain confidential information. Any unauthorized review, use, disclosure, alteration or distribution is strictly prohibited and may violate state or federal law. If you are not the intended recipient, please contact the sender by reply e-mail, delete this email and destroy all copies of the message. This document should not be construed as investment or mortgage advice or a commitment to lend. Your results may vary. There are no guarantees, promises, representations and/or assurances concerning the level of accuracy you may experience. For actual and current terms and rate information, please contact your lender directly. Monthly expenses may or may not include condominium or HOA fees, if applicable; your payment may be greater. †Lender is not a tax consultation firm.
+      </div>
+      <button class="btn no-print" style="margin-top:10px" onclick="window.print()">Download PDF</button>
+    </div>
+  </div>
+
+  <!-- Admin (built-in) -->
+  <div id="admin" class="card" style="margin-top:18px">
+    <h3 style="margin:0 0 8px 0">Admin — Build a Quote Link</h3>
+    <div class="muted" style="font-size:13px;margin-bottom:8px">This is optional. You can also ask me here to generate links for you.</div>
+    <div style="display:grid;gap:10px">
+      <div>
+        <label>APPLY NOW link</label><br/>
+        <input id="a_apply" style="width:100%" placeholder="https://directhl.com/apply/your-link"/>
+      </div>
+      <div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px">
+        <div><label>Client name</label><br/><input id="a_client" style="width:100%"/></div>
+        <div><label>Home value</label><br/><input id="a_value" style="width:100%" placeholder="650000"/></div>
+        <div><label>FICO</label><br/><input id="a_fico" style="width:100%" placeholder="740"/></div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
+        <div><label>Officer name</label><br/><input id="a_oname" style="width:100%"/></div>
+        <div><label>NMLS</label><br/><input id="a_onmls" style="width:100%"/></div>
+        <div><label>Phone</label><br/><input id="a_ophone" style="width:100%" placeholder="(555) 123-4567"/></div>
+      </div>
+      <div><label>Expiration</label><br/>
+        <select id="a_days"><option>7</option><option>14</option><option selected>30</option><option>60</option></select> days
+      </div>
+      <details>
+        <summary><b>Option 1</b> (required)</summary>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:8px">
+          <input id="o1_label" placeholder="30-Year Fixed"/>
+          <input id="o1_amt" placeholder="520000"/>
+          <input id="o1_rate" placeholder="6.625" />
+          <input id="o1_term" placeholder="360"/>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-top:8px">
+          <input id="o1_lc" placeholder="Lender credit $"/>
+          <input id="o1_pts" placeholder="Orig pts %"/>
+          <input id="o1_uw" placeholder="UW fee"/>
+          <input id="o1_proc" placeholder="Processing"/>
+          <input id="o1_credit" placeholder="Credit rpt"/>
+          <input id="o1_app" placeholder="Appraisal"/>
+          <input id="o1_esc" placeholder="Escrow"/>
+          <input id="o1_title" placeholder="Title"/>
+        </div>
+      </details>
+      <details>
+        <summary><b>Option 2</b> (optional)</summary>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:8px">
+          <input id="o2_label" placeholder="15-Year Fixed"/>
+          <input id="o2_amt" placeholder=""/>
+          <input id="o2_rate" placeholder=""/>
+          <input id="o2_term" placeholder="180"/>
+        </div>
+      </details>
+      <details>
+        <summary><b>Option 3</b> (optional)</summary>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:8px">
+          <input id="o3_label" placeholder="7/6 ARM"/>
+          <input id="o3_amt" placeholder=""/>
+          <input id="o3_rate" placeholder=""/>
+          <input id="o3_term" placeholder="360"/>
+        </div>
+      </details>
+      <button class="btn" onclick="buildLink()">Generate Link</button>
+      <div id="out" style="margin-top:8px;font-size:14px"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------- helpers ---------- */
+const b64u = {
+  enc: (obj)=> btoa(unescape(encodeURIComponent(JSON.stringify(obj))))
+              .replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),
+  dec: (str)=> JSON.parse(decodeURIComponent(escape(atob(str.replace(/-/g,'+').replace(/_/g,'/')))))
+};
+function money(x){return Number(x).toLocaleString(undefined,{style:'currency',currency:'USD'})}
+function pmt(loan, ratePct, n){ const r=(ratePct/100)/12; return loan*r/(1-Math.pow(1+r,-n)); }
+function amort(loan, ratePct, n){ const r=(ratePct/100)/12, m=pmt(loan,ratePct,n); let bal=loan, rows=[];
+  for(let i=1;i<=n;i++){const intr=bal*r, princ=m-intr; bal=Math.max(0,bal-princ); rows.push({month:i,principal:princ,interest:intr,balance:bal});}
+  return {m,rows};
+}
+function apr(loan, ratePct, n, costs){
+  const note=(ratePct/100)/12, m=pmt(loan,ratePct,n), AF=Math.max(1, loan - Math.max(0,costs));
+  let i=note||0.005; for(let k=0;k<50;k++){ let f=m*(1-Math.pow(1+i,-n))/i - AF;
+    let h=1e-7, f2=m*(1-Math.pow(1+i+h,-n))/(i+h) - AF; let df=(f2-f)/h; let step=f/df; i-=step; if(Math.abs(step)<1e-10)break; }
+  return Math.max(0,i*12*100);
+}
+function totalCosts(o){ const fees=(+o.uw||0)+(+o.proc||0)+(+o.credit||0)+(+o.app||0)+(+o.esc||0)+(+o.title||0);
+  const pts=(+o.pts||0)/100 * (+o.amt||0); return fees - (+o.lc||0) + pts; }
+
+/* ---------- router ---------- */
+const path = location.pathname.replace(/^\/+/,''); // "" or "<slug>" or "admin"
+const isAdmin = path.toLowerCase()==='admin';
+const urlToken = (!isAdmin && path.length>0) ? path : null;
+
+document.getElementById('admin').style.display = isAdmin ? 'block' : 'none';
+
+if (urlToken){
+  renderFromToken(urlToken);
+}else if(!isAdmin){
+  // Show friendly message on homepage
+  document.getElementById('client').textContent = "Welcome!";
+  document.getElementById('homeLine').textContent = "Use /admin to create a quote link, or paste a link from your loan officer.";
+  document.getElementById('dateLine').textContent = "";
+  document.getElementById('ctaCard').style.display = 'none';
+  document.getElementById('charts').style.display = 'none';
+}
+
+/* ---------- build link (admin) ---------- */
+function buildLink(){
+  const opt1 = { label: gv('o1_label'), amt:+gv('o1_amt'), rate:+gv('o1_rate'), term:+gv('o1_term'),
+    lc:+gv('o1_lc'), pts:+gv('o1_pts'), uw:+gv('o1_uw'), proc:+gv('o1_proc'), credit:+gv('o1_credit'),
+    app:+gv('o1_app'), esc:+gv('o1_esc'), title:+gv('o1_title') };
+  if(!opt1.amt || !opt1.rate || !opt1.term){ alert('Option 1 needs amount, rate, term'); return; }
+
+  const opts=[opt1];
+  const opt2 = { label: gv('o2_label'), amt:+gv('o2_amt'), rate:+gv('o2_rate'), term:+gv('o2_term') };
+  if(opt2.amt && opt2.rate && opt2.term) opts.push(opt2);
+  const opt3 = { label: gv('o3_label'), amt:+gv('o3_amt'), rate:+gv('o3_rate'), term:+gv('o3_term') };
+  if(opt3.amt && opt3.rate && opt3.term) opts.push(opt3);
+
+  const days=+gv('a_days')||30;
+  const payload={
+    v:1, created: Date.now(), exp: Date.now()+days*24*60*60*1000,
+    client: { name: gv('a_client')||'Client', homeValue:+gv('a_value')||null, fico:+gv('a_fico')||null },
+    officer: { name: gv('a_oname')||'', nmls: gv('a_onmls')||'', phone: gv('a_ophone')||'' },
+    apply: gv('a_apply')||'#',
+    options: opts
+  };
+  const slug = b64u.enc(payload);
+  const link = `${location.origin}/${slug}`;
+  document.getElementById('out').innerHTML = `Copy this link: <a href="${link}" target="_blank">${link}</a>`;
+}
+function gv(id){return (document.getElementById(id)||{}).value||''}
+
+/* ---------- render viewer ---------- */
+function renderFromToken(slug){
+  let data; try{ data=b64u.dec(slug); }catch(e){ alert('Invalid link'); return; }
+  const now=Date.now(), expired = now > (data.exp||0);
+  document.getElementById('hdrExpire').textContent = expired ? 'Expired' : ('Expires '+new Date(data.exp).toLocaleDateString());
+  document.getElementById('expired').style.display = expired ? 'block' : 'none';
+
+  document.getElementById('client').textContent = data.client?.name || 'Client';
+  if (data.client?.homeValue || data.client?.fico){
+    document.getElementById('homeLine').textContent = `${data.client.homeValue?('Est. value '+money(+data.client.homeValue)):''
+      }${(data.client.homeValue&&data.client.fico)?' • ':''}${data.client.fico?('FICO '+data.client.fico):''}`;
+  }
+  document.getElementById('dateLine').textContent = `Created ${new Date(data.created).toLocaleDateString()} • Expires ${new Date(data.exp).toLocaleDateString()}`;
+  document.getElementById('apply').href = data.apply || '#';
+  document.getElementById('offerId').textContent = slug.slice(0,8);
+
+  // Option cards
+  const cont=document.getElementById('options'); cont.innerHTML='';
+  (data.options||[]).slice(0,3).forEach((o, idx)=>{
+    const m = pmt(+o.amt, +o.rate, +o.term);
+    const costs = totalCosts(o);
+    const theApr = apr(+o.amt, +o.rate, +o.term, costs);
+    const am = amort(+o.amt, +o.rate, +o.term).rows.slice(0,24);
+    const card=document.createElement('div'); card.className='card';
+    card.innerHTML = `
+      <div class="muted" style="font-size:12px">Option ${idx+1}</div>
+      <div style="display:flex;justify-content:space-between;align-items:flex-end">
+        <div><div style="font-weight:800;font-size:18px">${o.label||Math.round(+o.term/12)+'-Year'}</div></div>
+        <div style="text-align:right"><div style="font-size:30px;font-weight:800">${(+o.rate).toFixed(3)}%</div>
+          <div class="muted" style="font-size:12px">APR <b>${theApr.toFixed(3)}%</b></div>
+        </div>
+      </div>
+      <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">
+        <div class="card" style="padding:10px"><div class="muted" style="font-size:12px">Loan Amount</div><div><b>${money(+o.amt)}</b></div></div>
+        <div class="card" style="padding:10px"><div class="muted" style="font-size:12px">Monthly P&I</div><div><b>${money(m)}</b></div></div>
+      </div>
+      <details style="margin-top:10px">
+        <summary>Closing Costs (expand)</summary>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;font-size:14px">
+          ${[['Underwriting','uw'],['Processing','proc'],['Credit report','credit'],['Appraisal','app'],['Escrow','esc'],['Title','title']].map(([n,k])=>`<div>${n}</div><div style="text-align:right">${money(+o[k]||0)}</div>`).join('')}
+          <div>Origination points (${(+o.pts||0).toFixed(3)}%)</div><div style="text-align:right">${money((+o.pts||0)/100*(+o.amt||0))}</div>
+          <div>Lender credit</div><div style="text-align:right">-${money(+o.lc||0)}</div>
+          <div style="grid-column:1/3;border-top:1px solid #eee;padding-top:6px"><b>Total closing costs:</b> ${money(costs)}</div>
+        </div>
+      </details>
+      <details style="margin-top:10px">
+        <summary>Amortization (first 24 months)</summary>
+        <div style="max-height:220px;overflow:auto;margin-top:8px">
+          <table><thead><tr><th>Mo</th><th>Principal</th><th>Interest</th><th style="text-align:right">Balance</th></tr></thead>
+            <tbody>${am.map(r=>`<tr><td>${r.month}</td><td>${money(r.principal)}</td><td>${money(r.interest)}</td><td style="text-align:right">${money(r.balance)}</td></tr>`).join('')}</tbody>
+          </table>
+        </div>
+      </details>
+    `;
+    cont.appendChild(card);
+  });
+
+  // Charts (based on option 1)
+  try{
+    const o=data.options?.[0]; if(o){
+      const rows=amort(+o.amt,+o.rate,+o.term).rows;
+      const years=Math.ceil(+o.term/12);
+      const yr=Array.from({length:years},(_,y)=>{const s=rows.slice(y*12,y*12+12);return {p:s.reduce((a,r)=>a+r.principal,0), i:s.reduce((a,r)=>a+r.interest,0)}});
+      new Chart(document.getElementById('bar'),{type:'bar',data:{labels:yr.map((_,i)=>'Y'+(i+1)),
+        datasets:[{label:'Principal',data:yr.map(x=>x.p),backgroundColor:'#111'},{label:'Interest',data:yr.map(x=>x.i),backgroundColor:'#E11D2E'}]},
+        options:{responsive:true,scales:{x:{stacked:true},y:{stacked:true}}}});
+      const cum=rows.reduce((a,r,i)=>{const last=a[a.length-1]||{p:0,i:0};a.push({m:i+1,p:last.p+r.principal,i:last.i+r.interest});return a;},[]);
+      new Chart(document.getElementById('line'),{type:'line',data:{labels:cum.map(x=>x.m),
+        datasets:[{label:'Cum Principal',data:cum.map(x=>x.p),borderColor:'#111',tension:.25},{label:'Cum Interest',data:cum.map(x=>x.i),borderColor:'#E11D2E',tension:.25}]},
+        options:{plugins:{legend:{position:'bottom'}}}});
+    }
+  }catch(e){console.warn(e)}
+
+  // QR
+  new QRCode(document.getElementById('qrcode'),{text:location.href,width:120,height:120});
+  document.getElementById('urlText').textContent = location.href;
+
+  // Disable apply if expired
+  if(expired){ document.getElementById('apply').style.pointerEvents='none'; document.getElementById('apply').style.opacity=.6; }
+}
+</script>
+</body>
+</html>
